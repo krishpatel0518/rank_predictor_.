@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rank Prediction - RankPredictor</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <nav>
+      <div class="nav-inner">
+        <div class="brand">RankPredictor</div>
+        <div class="nav-links">
+          <a href="index.html">Home</a>
+          <a href="rank_prediction.html">Rank Prediction</a>
+          <a href="college_recommendation.html">College Recommendation</a>
+          <a href="admin.html" id="adminLink">Admin Panel</a>
+        </div>
+        <div class="nav-actions">
+          <span id="authStatus" style="color: var(--muted); font-weight: 800;"></span>
+          <a id="loginLink" href="login.html" class="btn btn-ghost">Login</a>
+          <a id="signupLink" href="signup.html" class="btn btn-ghost">Signup</a>
+          <button id="logoutBtn" class="btn btn-ghost" style="display: none;">Logout</button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container">
+      <div class="grid-two" style="align-items: start;">
+        <div class="card">
+          <h2 style="margin-top: 0;">Rank Prediction</h2>
+          <p style="margin: 0 0 14px; color: var(--muted);">
+            UG: choose exam (JEE/NEET). GATE: choose your branch. CAT: no extra exam field. Login required.
+          </p>
+          <form id="predictionForm" class="form">
+            <div class="field">
+              <label for="firstName">First Name</label>
+              <input id="firstName" name="firstName" type="text" required />
+            </div>
+
+            <div class="field">
+              <label for="examSection">Test Section</label>
+              <select id="examSection" name="examSection" required>
+                <option value="">Select Test Section</option>
+                <option value="ug">UG Entrance (JEE/NEET)</option>
+                <option value="pg">PG Entrance (GATE)</option>
+                <option value="management">Management Entrance (CAT)</option>
+              </select>
+            </div>
+
+            <div id="examNameWrap" class="field" style="display: none;">
+              <label for="examName">Exam Name</label>
+              <select id="examName" name="examName">
+                <option value="">Select Test Section first</option>
+              </select>
+            </div>
+
+            <div id="gateBranchWrap" class="field" style="display: none;">
+              <label for="gateBranch">GATE Branch</label>
+              <select id="gateBranch" name="gateBranch">
+                <option value="">Select branch</option>
+                <option value="Computer Science & Engineering (CSE)">Computer Science & Engineering (CSE)</option>
+                <option value="Mechanical Engineering">Mechanical Engineering</option>
+                <option value="Electrical Engineering">Electrical Engineering</option>
+                <option value="Electronics & Communication (ECE)">Electronics & Communication (ECE)</option>
+                <option value="Civil Engineering">Civil Engineering</option>
+                <option value="Chemical Engineering">Chemical Engineering</option>
+                <option value="Biotechnology">Biotechnology</option>
+                <option value="Aerospace Engineering">Aerospace Engineering</option>
+                <option value="Metallurgical Engineering">Metallurgical Engineering</option>
+                <option value="Production / Industrial Engineering">Production / Industrial Engineering</option>
+                <option value="Architecture / Planning">Architecture / Planning</option>
+                <option value="Mathematics">Mathematics</option>
+                <option value="Physics">Physics</option>
+                <option value="Chemistry">Chemistry</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="year">Year</label>
+              <input id="year" name="year" type="number" min="1980" max="2100" required />
+            </div>
+
+            <div class="field">
+              <label for="shift">Shift</label>
+              <select id="shift" name="shift" required>
+                <option value="1">Shift 1</option>
+                <option value="2">Shift 2</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="marks">Marks / Score</label>
+              <input id="marks" name="marks" type="number" min="0" max="200000" step="1" required />
+              <div id="marksHint" style="font-size: 0.88rem; color: var(--muted); margin-top: 6px;"></div>
+            </div>
+
+            <button class="btn btn-primary" type="submit">Predict Rank</button>
+            <div id="formErrorBox" class="error" style="display: none;"></div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top: 0;">Predicted Rank</h3>
+          <div style="color: var(--muted); line-height: 1.5;">
+            Enter the details on the left to see your predicted rank here.
+          </div>
+          <div id="predictedRankBox" style="margin-top: 18px; font-size: 34px; font-weight: 900;">
+            --
+          </div>
+          <div id="recommendBox" style="margin-top: 14px; display: none;">
+            <a id="recommendLink" class="btn btn-primary" href="college_recommendation.html">Get Recommendations</a>
+          </div>
+          <div id="predictionErrorBox" class="error" style="display: none; margin-top: 14px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module">
+      import "./js/main.js";
+      import { apiFetch } from "./js/api.js";
+      import { getMe } from "./js/auth.js";
+
+      const form = document.getElementById("predictionForm");
+      const errorBox = document.getElementById("formErrorBox");
+      const predictedRankBox = document.getElementById("predictedRankBox");
+      const recommendBox = document.getElementById("recommendBox");
+      const recommendLink = document.getElementById("recommendLink");
+      const predictionErrorBox = document.getElementById("predictionErrorBox");
+
+      const examSectionSelect = document.getElementById("examSection");
+      const examNameWrap = document.getElementById("examNameWrap");
+      const gateBranchWrap = document.getElementById("gateBranchWrap");
+      const examSelect = document.getElementById("examName");
+      const gateBranchSelect = document.getElementById("gateBranch");
+      const marksInput = document.getElementById("marks");
+      const marksHint = document.getElementById("marksHint");
+      const EXAM_SECTION_MAP = {
+        ug: ["JEE Main", "NEET"],
+        pg: ["GATE"],
+        management: ["CAT"]
+      };
+
+      function showFormError(message) {
+        errorBox.textContent = message;
+        errorBox.style.display = "block";
+      }
+
+      function showPredictionError(message) {
+        predictionErrorBox.textContent = message;
+        predictionErrorBox.style.display = "block";
+      }
+
+      function hideErrors() {
+        errorBox.style.display = "none";
+        predictionErrorBox.style.display = "none";
+      }
+
+      async function loadExams() {
+        try {
+          const data = await apiFetch("/api/exams/names");
+          const names = data.exams || [];
+          const available = new Set(names);
+
+          Object.keys(EXAM_SECTION_MAP).forEach((sectionKey) => {
+            EXAM_SECTION_MAP[sectionKey] = EXAM_SECTION_MAP[sectionKey].filter((name) =>
+              available.has(name)
+            );
+          });
+
+          updateExamOptions();
+        } catch (err) {
+          examSelect.innerHTML = '<option value="">Failed to load exams</option>';
+          console.error(err);
+        }
+      }
+
+      function updateMarksConstraints() {
+        const section = examSectionSelect.value;
+        if (!marksInput || !marksHint) return;
+
+        if (!section) {
+          marksInput.min = 0;
+          marksInput.max = 200000;
+          marksInput.step = 1;
+          marksHint.textContent = "";
+          return;
+        }
+
+        if (section === "pg") {
+          marksInput.min = 30;
+          marksInput.max = 100;
+          marksInput.step = 1;
+          marksHint.textContent =
+            "GATE score is out of 100. Enter 30–100 (qualifying cutoff for this year: 30).";
+          return;
+        }
+
+        if (section === "management") {
+          marksInput.min = 0;
+          marksInput.max = 100;
+          marksInput.step = 1;
+          marksHint.textContent = "CAT scaled score is out of 100 (enter 0–100).";
+          return;
+        }
+
+        if (section === "ug") {
+          const ex = examSelect.value;
+          if (ex === "JEE Main") {
+            marksInput.min = 0;
+            marksInput.max = 300;
+            marksInput.step = 1;
+            marksHint.textContent = "JEE Main: typically out of 300.";
+          } else if (ex === "NEET") {
+            marksInput.min = 0;
+            marksInput.max = 720;
+            marksInput.step = 1;
+            marksHint.textContent = "NEET: out of 720.";
+          } else {
+            marksInput.min = 0;
+            marksInput.max = 200000;
+            marksInput.step = 1;
+            marksHint.textContent = "";
+          }
+        }
+      }
+
+      function syncSectionFields() {
+        const section = examSectionSelect.value;
+
+        examSelect.removeAttribute("required");
+        gateBranchSelect.removeAttribute("required");
+
+        if (!section) {
+          examNameWrap.style.display = "none";
+          gateBranchWrap.style.display = "none";
+          examSelect.innerHTML = "";
+          const opt = document.createElement("option");
+          opt.value = "";
+          opt.textContent = "Select Test Section first";
+          examSelect.appendChild(opt);
+          updateMarksConstraints();
+          return;
+        }
+
+        if (section === "ug") {
+          examNameWrap.style.display = "";
+          gateBranchWrap.style.display = "none";
+          gateBranchSelect.value = "";
+          examSelect.setAttribute("required", "required");
+          populateUgExamOptions();
+          updateMarksConstraints();
+          return;
+        }
+
+        if (section === "pg") {
+          examNameWrap.style.display = "none";
+          gateBranchWrap.style.display = "";
+          examSelect.innerHTML = "";
+          examSelect.removeAttribute("required");
+          gateBranchSelect.setAttribute("required", "required");
+          updateMarksConstraints();
+          return;
+        }
+
+        if (section === "management") {
+          examNameWrap.style.display = "none";
+          gateBranchWrap.style.display = "none";
+          examSelect.innerHTML = "";
+          gateBranchSelect.value = "";
+          updateMarksConstraints();
+          return;
+        }
+      }
+
+      function populateUgExamOptions() {
+        const sectionExams = EXAM_SECTION_MAP.ug || [];
+        examSelect.innerHTML = "";
+        if (sectionExams.length === 0) {
+          const opt = document.createElement("option");
+          opt.value = "";
+          opt.textContent = "No UG exams in database (add JEE Main / NEET)";
+          examSelect.appendChild(opt);
+          return;
+        }
+        for (const name of sectionExams) {
+          const opt = document.createElement("option");
+          opt.value = name;
+          opt.textContent = name;
+          examSelect.appendChild(opt);
+        }
+      }
+
+      function updateExamOptions() {
+        syncSectionFields();
+      }
+
+      async function requireLoginForPrediction() {
+        try {
+          await getMe();
+        } catch {
+          window.location.href = "login.html?next=rank_prediction";
+        }
+      }
+
+      await requireLoginForPrediction();
+      loadExams();
+      examSectionSelect.addEventListener("change", updateExamOptions);
+      examSelect.addEventListener("change", updateMarksConstraints);
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        hideErrors();
+        recommendBox.style.display = "none";
+        predictedRankBox.textContent = "--";
+
+        const firstName = document.getElementById("firstName").value.trim();
+        const examSection = examSectionSelect.value;
+        const year = document.getElementById("year").value;
+        const shift = document.getElementById("shift").value;
+        const marks = document.getElementById("marks").value;
+
+        let examName = "";
+        let branch = "";
+
+        if (examSection === "ug") {
+          examName = examSelect.value;
+        } else if (examSection === "pg") {
+          examName = "GATE";
+          branch = gateBranchSelect.value.trim();
+        } else if (examSection === "management") {
+          examName = "CAT";
+        }
+
+        if (!firstName) return showFormError("First Name is required");
+        if (!examSection) return showFormError("Select Test Section");
+        if (examSection === "ug" && !examName) return showFormError("Select an Exam Name");
+        if (examSection === "pg" && !branch) return showFormError("Select GATE branch");
+        if (!year) return showFormError("Year is required");
+        if (!shift) return showFormError("Shift is required");
+        if (marks === "" || Number.isNaN(Number(marks))) return showFormError("Marks must be a valid number");
+
+        const m = Number(marks);
+        if (examSection === "pg") {
+          if (m < 30 || m > 100) return showFormError("GATE: enter marks between 30 and 100 (out of 100).");
+        } else if (examSection === "management") {
+          if (m < 0 || m > 100) return showFormError("CAT: enter score between 0 and 100.");
+        } else if (examSection === "ug") {
+          if (examName === "JEE Main" && (m < 0 || m > 300)) {
+            return showFormError("JEE Main: marks must be between 0 and 300.");
+          }
+          if (examName === "NEET" && (m < 0 || m > 720)) {
+            return showFormError("NEET: marks must be between 0 and 720.");
+          }
+        }
+
+        try {
+          const body = { firstName, examSection, examName, year, shift, marks };
+          if (branch) body.branch = branch;
+          const data = await apiFetch("/api/prediction/predict", {
+            method: "POST",
+            body
+          });
+
+          predictedRankBox.textContent = data.predictedRank;
+
+          let examKey = "JEE_MAIN";
+          if (examSection === "ug") {
+            examKey = examName === "JEE Main" ? "JEE_MAIN" : "NEET";
+          } else if (examSection === "pg") {
+            examKey = "GATE";
+          } else if (examSection === "management") {
+            examKey = "CAT";
+          }
+
+          let recUrl = `college_recommendation.html?rank=${encodeURIComponent(
+            data.predictedRank
+          )}&examKey=${encodeURIComponent(examKey)}`;
+          if (examSection === "pg" && branch) {
+            recUrl += `&gateBranch=${encodeURIComponent(branch)}`;
+          }
+          recommendLink.href = recUrl;
+          recommendBox.style.display = "block";
+        } catch (err) {
+          showPredictionError(err.message || "Prediction failed");
+        }
+      });
+    </script>
+  </body>
+</html>
+

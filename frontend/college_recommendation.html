@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>College Recommendation - RankPredictor</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <nav>
+      <div class="nav-inner">
+        <div class="brand">RankPredictor</div>
+        <div class="nav-links">
+          <a href="index.html">Home</a>
+          <a href="rank_prediction.html">Rank Prediction</a>
+          <a href="college_recommendation.html">College Recommendation</a>
+          <a href="admin.html" id="adminLink">Admin Panel</a>
+        </div>
+        <div class="nav-actions">
+          <span id="authStatus" style="color: var(--muted); font-weight: 800;"></span>
+          <a id="loginLink" href="login.html" class="btn btn-ghost">Login</a>
+          <a id="signupLink" href="signup.html" class="btn btn-ghost">Signup</a>
+          <button id="logoutBtn" class="btn btn-ghost" style="display: none;">Logout</button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container">
+      <div class="grid-two" style="align-items: start;">
+        <div class="card">
+          <h2 style="margin-top: 0;">College Recommendation</h2>
+          <p style="margin: 0 0 14px; color: var(--muted);">
+            Login required. Cutoff lists are separate for JEE Main, NEET, GATE, and CAT.
+          </p>
+          <form id="recommendForm" class="form">
+            <div class="field">
+              <label for="examKeySelect">Exam</label>
+              <select id="examKeySelect" name="examKeySelect" required>
+                <option value="JEE_MAIN">JEE Main</option>
+                <option value="NEET">NEET</option>
+                <option value="GATE">GATE</option>
+                <option value="CAT">CAT (MBA)</option>
+              </select>
+            </div>
+            <div id="recGateBranchWrap" class="field" style="display: none;">
+              <label for="recGateBranch">GATE branch (optional filter)</label>
+              <select id="recGateBranch" name="recGateBranch">
+                <option value="">All GATE branches</option>
+                <option value="Computer Science & Engineering (CSE)">Computer Science & Engineering (CSE)</option>
+                <option value="Mechanical Engineering">Mechanical Engineering</option>
+                <option value="Electrical Engineering">Electrical Engineering</option>
+                <option value="Electronics & Communication (ECE)">Electronics & Communication (ECE)</option>
+                <option value="Civil Engineering">Civil Engineering</option>
+                <option value="Chemical Engineering">Chemical Engineering</option>
+                <option value="Biotechnology">Biotechnology</option>
+                <option value="Aerospace Engineering">Aerospace Engineering</option>
+                <option value="Metallurgical Engineering">Metallurgical Engineering</option>
+                <option value="Production / Industrial Engineering">Production / Industrial Engineering</option>
+                <option value="Architecture / Planning">Architecture / Planning</option>
+                <option value="Mathematics">Mathematics</option>
+                <option value="Physics">Physics</option>
+                <option value="Chemistry">Chemistry</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="predictedRank">Predicted Rank</label>
+              <input id="predictedRank" name="predictedRank" type="number" min="1" required />
+            </div>
+            <button class="btn btn-primary" type="submit">Recommend Colleges</button>
+            <div id="errorBox" class="error" style="display: none;"></div>
+          </form>
+          <p style="margin: 14px 0 0; color: var(--muted); line-height: 1.5;">
+            Each exam uses its own cutoff table in the database. GATE can be filtered by paper branch.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top: 0;">Recommended Colleges</h3>
+          <div style="color: var(--muted); margin-bottom: 12px;">
+            Results appear below when you click recommend.
+          </div>
+          <div style="overflow-x: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>College Name</th>
+                  <th>Program</th>
+                  <th>Cutoff Rank</th>
+                  <th>City</th>
+                  <th>GATE branch</th>
+                </tr>
+              </thead>
+              <tbody id="resultsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module">
+      import "./js/main.js";
+      import { apiFetch } from "./js/api.js";
+      import { getMe } from "./js/auth.js";
+
+      const form = document.getElementById("recommendForm");
+      const errorBox = document.getElementById("errorBox");
+      const resultsBody = document.getElementById("resultsBody");
+      const predictedRankInput = document.getElementById("predictedRank");
+      const examKeySelect = document.getElementById("examKeySelect");
+      const recGateBranchWrap = document.getElementById("recGateBranchWrap");
+      const recGateBranch = document.getElementById("recGateBranch");
+
+      function syncRecGateField() {
+        if (examKeySelect.value === "GATE") {
+          recGateBranchWrap.style.display = "";
+        } else {
+          recGateBranchWrap.style.display = "none";
+          recGateBranch.value = "";
+        }
+      }
+
+      examKeySelect.addEventListener("change", syncRecGateField);
+
+      function showError(message) {
+        errorBox.textContent = message;
+        errorBox.style.display = "block";
+      }
+
+      function hideError() {
+        errorBox.style.display = "none";
+      }
+
+      function setLoading() {
+        resultsBody.innerHTML =
+          '<tr><td colspan="5" style="color: var(--muted);">Loading...</td></tr>';
+      }
+
+      function renderEmpty() {
+        resultsBody.innerHTML =
+          '<tr><td colspan="5" style="color: var(--muted);">No colleges found for this exam and rank.</td></tr>';
+      }
+
+      async function recommend(predictedRank, examKey, gateBranchVal) {
+        hideError();
+        setLoading();
+
+        const body = { predictedRank, examKey };
+        if (gateBranchVal) body.gateBranch = gateBranchVal;
+
+        const data = await apiFetch("/api/recommendations", {
+          method: "POST",
+          body
+        });
+
+        const colleges = data.recommendedColleges || [];
+        if (colleges.length === 0) return renderEmpty();
+
+        resultsBody.innerHTML = colleges
+          .map(
+            (c) => `
+          <tr>
+            <td>${c.collegeName}</td>
+            <td>${c.branch}</td>
+            <td>${c.cutoffRank}</td>
+            <td>${c.city}</td>
+            <td>${c.gateBranch || "—"}</td>
+          </tr>
+        `
+          )
+          .join("");
+      }
+
+      function getQueryParams() {
+        const params = new URLSearchParams(window.location.search);
+        const rank = params.get("rank");
+        const examKey = params.get("examKey");
+        const gateBranch = params.get("gateBranch");
+        return {
+          rank: rank ? Number(rank) : null,
+          examKey: examKey || null,
+          gateBranch: gateBranch || null
+        };
+      }
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const rank = Number(predictedRankInput.value);
+        if (!Number.isFinite(rank) || rank < 1) return showError("Predicted Rank must be a positive number");
+
+        try {
+          await recommend(rank, examKeySelect.value, recGateBranch.value.trim());
+        } catch (err) {
+          showError(err.message || "Recommendation failed");
+        }
+      });
+
+      async function requireLoginForRecommendation() {
+        try {
+          await getMe();
+        } catch {
+          window.location.href = "login.html?next=college_recommendation";
+        }
+      }
+
+      await requireLoginForRecommendation();
+
+      syncRecGateField();
+
+      const qp = getQueryParams();
+      if (qp.examKey) examKeySelect.value = qp.examKey;
+      if (qp.gateBranch) recGateBranch.value = qp.gateBranch;
+      syncRecGateField();
+
+      if (qp.rank) {
+        predictedRankInput.value = qp.rank;
+        recommend(qp.rank, examKeySelect.value, recGateBranch.value.trim()).catch(() => {});
+      }
+    </script>
+  </body>
+</html>
+

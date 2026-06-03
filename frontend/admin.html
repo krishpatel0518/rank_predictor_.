@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin Panel - RankPredictor</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <nav>
+      <div class="nav-inner">
+        <div class="brand">RankPredictor</div>
+        <div class="nav-links">
+          <a href="index.html">Home</a>
+          <a href="rank_prediction.html">Rank Prediction</a>
+          <a href="college_recommendation.html">College Recommendation</a>
+          <a href="admin.html" id="adminLink">Admin Panel</a>
+        </div>
+        <div class="nav-actions">
+          <span id="authStatus" style="color: var(--muted); font-weight: 800;"></span>
+          <a id="loginLink" href="login.html" class="btn btn-ghost">Login</a>
+          <a id="signupLink" href="signup.html" class="btn btn-ghost">Signup</a>
+          <button id="logoutBtn" class="btn btn-ghost" style="display: none;">Logout</button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container">
+      <div id="adminAccessBox" class="error" style="display: none; margin-bottom: 12px;"></div>
+
+      <div id="adminContent" class="grid-two" style="align-items: start;">
+        <div class="card">
+          <h2 style="margin-top: 0;">Manage Exams</h2>
+
+          <form id="examForm" class="form">
+            <div class="field">
+              <label for="examNameInput">Exam Name</label>
+              <input id="examNameInput" name="examNameInput" type="text" required />
+            </div>
+            <div class="field">
+              <label for="examYearInput">Year</label>
+              <input id="examYearInput" name="examYearInput" type="number" min="1980" max="2100" required />
+            </div>
+            <div class="field">
+              <label for="examShiftInput">Shift</label>
+              <select id="examShiftInput" name="examShiftInput" required>
+                <option value="1">Shift 1</option>
+                <option value="2">Shift 2</option>
+              </select>
+            </div>
+            <button id="examSubmitBtn" class="btn btn-primary" type="submit">Add Exam</button>
+            <div id="examErrorBox" class="error" style="display: none;"></div>
+          </form>
+
+          <div style="margin-top: 16px; overflow-x: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Id</th>
+                  <th>Name</th>
+                  <th>Year</th>
+                  <th>Shift</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="examsTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 style="margin-top: 0;">Manage Colleges / Cutoffs</h2>
+
+          <form id="collegeForm" class="form">
+            <div class="field">
+              <label for="collegeExamKeyInput">Exam (for cutoff list)</label>
+              <select id="collegeExamKeyInput" name="collegeExamKeyInput" required>
+                <option value="JEE_MAIN">JEE Main</option>
+                <option value="NEET">NEET</option>
+                <option value="GATE">GATE</option>
+                <option value="CAT">CAT</option>
+              </select>
+            </div>
+            <div id="collegeGateBranchWrap" class="field" style="display: none;">
+              <label for="collegeGateBranchInput">GATE paper branch (optional)</label>
+              <select id="collegeGateBranchInput" name="collegeGateBranchInput">
+                <option value="">All branches (any GATE)</option>
+                <option value="Computer Science & Engineering (CSE)">Computer Science & Engineering (CSE)</option>
+                <option value="Mechanical Engineering">Mechanical Engineering</option>
+                <option value="Electrical Engineering">Electrical Engineering</option>
+                <option value="Electronics & Communication (ECE)">Electronics & Communication (ECE)</option>
+                <option value="Civil Engineering">Civil Engineering</option>
+                <option value="Chemical Engineering">Chemical Engineering</option>
+                <option value="Biotechnology">Biotechnology</option>
+                <option value="Aerospace Engineering">Aerospace Engineering</option>
+                <option value="Metallurgical Engineering">Metallurgical Engineering</option>
+                <option value="Production / Industrial Engineering">Production / Industrial Engineering</option>
+                <option value="Architecture / Planning">Architecture / Planning</option>
+                <option value="Mathematics">Mathematics</option>
+                <option value="Physics">Physics</option>
+                <option value="Chemistry">Chemistry</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="collegeNameInput">College Name</label>
+              <input id="collegeNameInput" name="collegeNameInput" type="text" required />
+            </div>
+            <div class="field">
+              <label for="collegeBranchInput">Branch</label>
+              <input id="collegeBranchInput" name="collegeBranchInput" type="text" required />
+            </div>
+            <div class="field">
+              <label for="collegeCutoffInput">Cutoff Rank</label>
+              <input id="collegeCutoffInput" name="collegeCutoffInput" type="number" min="1" required />
+            </div>
+            <div class="field">
+              <label for="collegeCityInput">City</label>
+              <input id="collegeCityInput" name="collegeCityInput" type="text" required />
+            </div>
+            <button id="collegeSubmitBtn" class="btn btn-primary" type="submit">Add College</button>
+            <div id="collegeErrorBox" class="error" style="display: none;"></div>
+          </form>
+
+          <div style="margin-top: 16px; overflow-x: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Id</th>
+                  <th>Exam</th>
+                  <th>GATE branch</th>
+                  <th>College</th>
+                  <th>Program</th>
+                  <th>Cutoff</th>
+                  <th>City</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="collegesTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module">
+      import "./js/main.js";
+      import { apiFetch } from "./js/api.js";
+
+      const adminAccessBox = document.getElementById("adminAccessBox");
+      const adminContent = document.getElementById("adminContent");
+
+      const examForm = document.getElementById("examForm");
+      const examNameInput = document.getElementById("examNameInput");
+      const examYearInput = document.getElementById("examYearInput");
+      const examShiftInput = document.getElementById("examShiftInput");
+      const examSubmitBtn = document.getElementById("examSubmitBtn");
+      const examErrorBox = document.getElementById("examErrorBox");
+      const examsTbody = document.getElementById("examsTbody");
+
+      const collegeForm = document.getElementById("collegeForm");
+      const collegeExamKeyInput = document.getElementById("collegeExamKeyInput");
+      const collegeGateBranchWrap = document.getElementById("collegeGateBranchWrap");
+      const collegeGateBranchInput = document.getElementById("collegeGateBranchInput");
+      const collegeNameInput = document.getElementById("collegeNameInput");
+      const collegeBranchInput = document.getElementById("collegeBranchInput");
+      const collegeCutoffInput = document.getElementById("collegeCutoffInput");
+      const collegeCityInput = document.getElementById("collegeCityInput");
+      const collegeSubmitBtn = document.getElementById("collegeSubmitBtn");
+      const collegeErrorBox = document.getElementById("collegeErrorBox");
+      const collegesTbody = document.getElementById("collegesTbody");
+
+      let editingExamId = null;
+      let editingCollegeId = null;
+
+      function showAdminError(message) {
+        adminAccessBox.textContent = message;
+        adminAccessBox.style.display = "block";
+      }
+
+      function clearAdminError() {
+        adminAccessBox.style.display = "none";
+        adminAccessBox.textContent = "";
+      }
+
+      function showFormError(box, message) {
+        box.textContent = message;
+        box.style.display = "block";
+      }
+
+      function clearFormError(box) {
+        box.style.display = "none";
+        box.textContent = "";
+      }
+
+      function setExamEditingMode() {
+        examSubmitBtn.textContent = editingExamId ? "Update Exam" : "Add Exam";
+      }
+
+      function setCollegeEditingMode() {
+        collegeSubmitBtn.textContent = editingCollegeId ? "Update College" : "Add College";
+      }
+
+      async function loadExams() {
+        const data = await apiFetch("/api/admin/exams");
+        const exams = data.exams || [];
+        if (exams.length === 0) {
+          examsTbody.innerHTML = '<tr><td colspan="5" style="color: var(--muted);">No exams found.</td></tr>';
+          return;
+        }
+
+        examsTbody.innerHTML = exams
+          .map(
+            (ex) => `
+          <tr>
+            <td>${ex.id}</td>
+            <td>${ex.name}</td>
+            <td>${ex.year}</td>
+            <td>${ex.shift}</td>
+            <td>
+              <div class="row-actions">
+                <button class="btn btn-ghost" type="button" data-action="edit-exam" data-id="${ex.id}">Edit</button>
+                <button class="btn btn-danger" type="button" data-action="delete-exam" data-id="${ex.id}">Delete</button>
+              </div>
+            </td>
+          </tr>
+        `
+          )
+          .join("");
+      }
+
+      async function loadColleges() {
+        const data = await apiFetch("/api/admin/colleges");
+        const colleges = data.colleges || [];
+
+        if (colleges.length === 0) {
+          collegesTbody.innerHTML =
+            '<tr><td colspan="8" style="color: var(--muted);">No colleges found.</td></tr>';
+          return;
+        }
+
+        collegesTbody.innerHTML = colleges
+          .map(
+            (c) => `
+          <tr>
+            <td>${c.id}</td>
+            <td>${c.exam_key}</td>
+            <td>${c.gate_branch || "—"}</td>
+            <td>${c.name}</td>
+            <td>${c.branch}</td>
+            <td>${c.cutoff_rank}</td>
+            <td>${c.city}</td>
+            <td>
+              <div class="row-actions">
+                <button class="btn btn-ghost" type="button" data-action="edit-college" data-id="${c.id}">Edit</button>
+                <button class="btn btn-danger" type="button" data-action="delete-college" data-id="${c.id}">Delete</button>
+              </div>
+            </td>
+          </tr>
+        `
+          )
+          .join("");
+      }
+
+      async function refreshAll() {
+        await loadExams();
+        await loadColleges();
+      }
+
+      function resetExamForm() {
+        editingExamId = null;
+        examNameInput.value = "";
+        examYearInput.value = "";
+        examShiftInput.value = "1";
+        clearFormError(examErrorBox);
+        setExamEditingMode();
+      }
+
+      function resetCollegeForm() {
+        editingCollegeId = null;
+        collegeExamKeyInput.value = "JEE_MAIN";
+        collegeGateBranchInput.value = "";
+        collegeGateBranchWrap.style.display = "none";
+        collegeNameInput.value = "";
+        collegeBranchInput.value = "";
+        collegeCutoffInput.value = "";
+        collegeCityInput.value = "";
+        clearFormError(collegeErrorBox);
+        setCollegeEditingMode();
+      }
+
+      function syncCollegeGateField() {
+        const ek = collegeExamKeyInput.value;
+        if (ek === "GATE") {
+          collegeGateBranchWrap.style.display = "";
+        } else {
+          collegeGateBranchWrap.style.display = "none";
+          collegeGateBranchInput.value = "";
+        }
+      }
+
+      collegeExamKeyInput.addEventListener("change", syncCollegeGateField);
+
+      examForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        clearFormError(examErrorBox);
+
+        const name = examNameInput.value.trim();
+        const year = Number(examYearInput.value);
+        const shift = Number(examShiftInput.value);
+
+        if (!name) return showFormError(examErrorBox, "Exam name is required");
+        if (!Number.isFinite(year)) return showFormError(examErrorBox, "Year must be valid");
+        if (!Number.isFinite(shift)) return showFormError(examErrorBox, "Shift must be valid");
+
+        try {
+          if (!editingExamId) {
+            await apiFetch("/api/admin/exams", {
+              method: "POST",
+              body: { name, year, shift }
+            });
+          } else {
+            await apiFetch(`/api/admin/exams/${editingExamId}`, {
+              method: "PUT",
+              body: { name, year, shift }
+            });
+          }
+
+          resetExamForm();
+          await refreshAll();
+        } catch (err) {
+          showFormError(examErrorBox, err.message || "Failed to save exam");
+        }
+      });
+
+      collegeForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        clearFormError(collegeErrorBox);
+
+        const examKey = collegeExamKeyInput.value;
+        const gateBranch = collegeGateBranchInput.value.trim();
+        const name = collegeNameInput.value.trim();
+        const branch = collegeBranchInput.value.trim();
+        const cutoffRank = Number(collegeCutoffInput.value);
+        const city = collegeCityInput.value.trim();
+
+        if (!name) return showFormError(collegeErrorBox, "College name is required");
+        if (!branch) return showFormError(collegeErrorBox, "Branch is required");
+        if (!Number.isFinite(cutoffRank) || cutoffRank < 1)
+          return showFormError(collegeErrorBox, "Cutoff rank must be valid");
+        if (!city) return showFormError(collegeErrorBox, "City is required");
+
+        try {
+          if (!editingCollegeId) {
+            await apiFetch("/api/admin/colleges", {
+              method: "POST",
+              body: { examKey, gateBranch, name, branch, cutoffRank, city }
+            });
+          } else {
+            await apiFetch(`/api/admin/colleges/${editingCollegeId}`, {
+              method: "PUT",
+              body: { examKey, gateBranch, name, branch, cutoffRank, city }
+            });
+          }
+
+          resetCollegeForm();
+          await refreshAll();
+        } catch (err) {
+          showFormError(collegeErrorBox, err.message || "Failed to save college");
+        }
+      });
+
+      // Table action delegation
+      examsTbody.addEventListener("click", async (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        const id = btn.getAttribute("data-id");
+        const action = btn.getAttribute("data-action");
+        if (!id || !action) return;
+
+        try {
+          if (action === "edit-exam") {
+            // Load current list once for editing values.
+            const data = await apiFetch("/api/admin/exams");
+            const ex = (data.exams || []).find((x) => String(x.id) === String(id));
+            if (!ex) return;
+
+            editingExamId = ex.id;
+            examNameInput.value = ex.name;
+            examYearInput.value = ex.year;
+            examShiftInput.value = String(ex.shift);
+            setExamEditingMode();
+          }
+
+          if (action === "delete-exam") {
+            if (!confirm("Delete this exam?")) return;
+            await apiFetch(`/api/admin/exams/${id}`, { method: "DELETE" });
+            await refreshAll();
+          }
+        } catch (err) {
+          showFormError(examErrorBox, err.message || "Action failed");
+        }
+      });
+
+      collegesTbody.addEventListener("click", async (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        const id = btn.getAttribute("data-id");
+        const action = btn.getAttribute("data-action");
+        if (!id || !action) return;
+
+        try {
+          if (action === "edit-college") {
+            const data = await apiFetch("/api/admin/colleges");
+            const c = (data.colleges || []).find((x) => String(x.id) === String(id));
+            if (!c) return;
+
+            editingCollegeId = c.id;
+            collegeExamKeyInput.value = c.exam_key || "JEE_MAIN";
+            collegeGateBranchInput.value = c.gate_branch || "";
+            syncCollegeGateField();
+            collegeNameInput.value = c.name;
+            collegeBranchInput.value = c.branch;
+            collegeCutoffInput.value = c.cutoff_rank;
+            collegeCityInput.value = c.city;
+            setCollegeEditingMode();
+          }
+
+          if (action === "delete-college") {
+            if (!confirm("Delete this college?")) return;
+            await apiFetch(`/api/admin/colleges/${id}`, { method: "DELETE" });
+            await refreshAll();
+          }
+        } catch (err) {
+          showFormError(collegeErrorBox, err.message || "Action failed");
+        }
+      });
+
+      // Init
+      setExamEditingMode();
+      setCollegeEditingMode();
+      syncCollegeGateField();
+
+      try {
+        clearAdminError();
+        await refreshAll();
+      } catch (err) {
+        // Most common case: user isn't logged in / not admin.
+        const status = err.status;
+        if (status === 401 || status === 403) {
+          showAdminError("Only admin can access this field. Please login using admin email.");
+          adminContent.style.display = "none";
+        } else {
+          showAdminError(err.message || "Failed to load admin data");
+          adminContent.style.display = "none";
+        }
+      }
+    </script>
+  </body>
+</html>
+

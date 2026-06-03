@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RankPredictor - Home</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <nav>
+      <div class="nav-inner">
+        <div class="brand">RankPredictor</div>
+        <div class="nav-links">
+          <a href="index.html">Home</a>
+          <a href="rank_prediction.html">Rank Prediction</a>
+          <a href="college_recommendation.html">College Recommendation</a>
+          <a href="admin.html" id="adminLink">Admin Panel</a>
+        </div>
+        <div class="nav-actions">
+          <span id="authStatus" style="color: var(--muted); font-weight: 800;"></span>
+          <a id="loginLink" href="login.html" class="btn btn-ghost">Login</a>
+          <a id="signupLink" href="signup.html" class="btn btn-ghost">Signup</a>
+          <button id="logoutBtn" class="btn btn-ghost" style="display: none;">Logout</button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container">
+      <div class="hero">
+        <div>
+          <h1 class="title">Competitive Exam Rank Prediction and College Recommendation System</h1>
+          <p class="subtitle">
+            Predict your approximate rank from marks and instantly see recommended colleges based on cutoff ranks.
+          </p>
+          <div class="grid-two">
+            <div class="card cta-card">
+              <h3>Rank Prediction</h3>
+              <p>Enter exam details and marks to get a predicted rank.</p>
+              <a class="btn btn-primary" href="rank_prediction.html">Predict Rank</a>
+            </div>
+            <div class="card cta-card">
+              <h3>College Recommendation</h3>
+              <p>Get a list of colleges that match your predicted rank.</p>
+              <a class="btn btn-primary" href="college_recommendation.html">Recommend Colleges</a>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="margin-top: 0;">How it works</h3>
+          <p style="color: var(--muted); line-height: 1.5;">
+            1. Signup/Login to save your predictions.<br />
+            2. Predict your rank from marks (simple inverse formula).<br />
+            3. Match the predicted rank with college cutoff ranks.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>
+
